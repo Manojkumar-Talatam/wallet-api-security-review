@@ -1,0 +1,41 @@
+PayFlow FIXED BUILD: six checks
+
+[BLOCKED] V6 Passwords stored as unsalted SHA-256
+    CIA: Confidentiality | OWASP: API8 Security misconfiguration
+    attack: Read the users table and compare the stored value with a plain SHA-256 of the seed password.
+    observed: stored: $2b$12$8Yt37qo8LRJIBWKzx5KkleRH....
+    observed: not a plain SHA-256 digest (bcrypt, per-password salt)
+
+[BLOCKED] V1 Read another customer's account (BOLA)
+    CIA: Confidentiality | OWASP: API1 Broken object level authorization
+    attack: Alice's token requests GET /accounts/acct_bob_main, an account she does not own.
+    observed: HTTP 403
+    observed: body: {"detail":"not your account"}
+
+[BLOCKED] V2 Move money out of another customer's account (BOLA)
+    CIA: Integrity | OWASP: API1 Broken object level authorization
+    attack: Alice's token posts a transfer with from_account set to Bob's account.
+    observed: HTTP 403
+    observed: Bob's balance moved by 0 cents
+
+[BLOCKED] V4 Customer reaches an admin endpoint (BFLA)
+    CIA: Integrity | OWASP: API5 Broken function level authorization
+    attack: Alice's customer token posts 5,000.00 to /admin/refund.
+    observed: HTTP 403
+    observed: Alice's balance moved by 0 cents
+
+[BLOCKED] V5 Replayed transfer moves the money twice
+    CIA: Integrity | OWASP: API6 Unrestricted access to sensitive business flows
+    attack: The same transfer is posted twice with an identical Idempotency-Key header.
+    observed: first HTTP 200, second HTTP 200
+    observed: same transfer id: True
+    observed: debited in total: 1000 cents
+
+[BLOCKED] V3 Two concurrent transfers spend the same balance twice
+    CIA: Integrity | OWASP: API6 Unrestricted access to sensitive business flows
+    attack: Two simultaneous transfers of 9000 cents from one balance of 9000 cents.
+    observed: status codes: [200, 400]
+    observed: debited 9000 cents, credited 9000 cents
+    observed: money created: 0 cents
+
+0 of 6 checks showed the flaw on this build.
